@@ -1,19 +1,26 @@
 // Tool registry. To add a tool: make a folder in /tools/, then add one entry here.
-// "folder" must match the folder name; the home page links to tools/<folder>/index.htm
+//   folder      (required) folder name inside /tools/
+//   name        (required) display name
+//   description (required) one or two sentences
+//   well        (optional) pin the tool to a well on the plate, e.g. "C7". Default: next free well (A1, A2 ...)
+//   dye         (optional) well colour: "dapi" | "fitc" | "tritc" | "cy5" | "cy3". Default: cycles through them
 window.TOOLS = [
   {
     folder: "cds-fetcher",
     name: "CDS fetcher",
-    description: "Paste gene symbols, fetch the MANE Select coding sequences from NCBI, pick the ones you want and download them as FASTA in a .zip."
+    description: "Paste gene symbols, fetch the MANE Select coding sequences from NCBI, pick the ones you want and download them as FASTA in a .zip.",
+    dye: "dapi"
   },
   {
     folder: "word-counter",
     name: "Word counter",
-    description: "Count words, characters, sentences and estimated reading time as you type."
+    description: "Count words, characters, sentences and estimated reading time as you type.",
+    dye: "fitc"
   },
   {
     folder: "base64",
     name: "Base64 encoder / decoder",
-    description: "Convert text to Base64 and back, with full Unicode support."
+    description: "Convert text to Base64 and back, with full Unicode support.",
+    dye: "tritc"
   }
 ];
