@@ -1,583 +1,102 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Batch Gene CDS to FASTA ZIP</title>
-  <style>
-    :root {
-      --bg: #f6f8fa;
-      --card: #ffffff;
-      --text: #1f2328;
-      --muted: #656d76;
-      --border: #d0d7de;
-      --accent: #0969da;
-      --accent-hover: #0550ae;
-      --ok: #1a7f37;
-      --danger: #cf222e;
-      --danger-bg: #ffebe9;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 2rem 1rem;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
-
-    .container {
-      max-width: 880px;
-      margin: 0 auto;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1.5rem;
-      margin-bottom: 1.25rem;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-    }
-
-    h1 { margin: 0 0 0.25rem; font-size: 1.45rem; }
-    .subtitle { margin: 0 0 1.25rem; color: var(--muted); font-size: 0.95rem; }
-
-    label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 0.35rem;
-    }
-
-    textarea, select, input[type="file"] {
-      width: 100%;
-      padding: 0.6rem 0.75rem;
-      font-size: 0.95rem;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: #fff;
-      font-family: inherit;
-    }
-
-    textarea {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      resize: vertical;
-      min-height: 140px;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    @media (max-width: 640px) {
-      .row { grid-template-columns: 1fr; }
-    }
-
-    .options {
-      margin-top: 1rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-      font-size: 0.92rem;
-    }
-
-    .check-label {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-weight: 400;
-      cursor: pointer;
-      margin: 0;
-    }
-
-    .actions {
-      margin-top: 1.25rem;
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    button {
-      padding: 0.65rem 1.2rem;
-      font-size: 0.95rem;
-      font-weight: 600;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      background: var(--accent);
-      color: #fff;
-    }
-
-    button:hover:not(:disabled) { background: var(--accent-hover); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    button.secondary {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    button.secondary:hover:not(:disabled) { background: var(--bg); }
-
-    .progress-wrap {
-      margin-top: 1.25rem;
-      display: none;
-    }
-
-    .progress-bar-bg {
-      width: 100%;
-      height: 10px;
-      background: #eaeef2;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.2s ease;
-    }
-
-    .progress-text {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 0.4rem;
-    }
-
-    .error-box {
-      margin-top: 1rem;
-      padding: 0.75rem 1rem;
-      border-radius: 6px;
-      background: var(--danger-bg);
-      color: var(--danger);
-      display: none;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-      margin-top: 0.75rem;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 0.55rem 0.75rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    th { background: var(--bg); font-weight: 600; }
-    .status-ok { color: var(--ok); font-weight: 600; }
-    .status-err { color: var(--danger); font-weight: 600; }
-    .hidden { display: none; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-  <div class="container">
-    <div class="card">
-      <h1>Batch Gene CDS → FASTA ZIP</h1>
-      <p class="subtitle">Enter a list of gene symbols to download their Coding Sequences (CDS) as a ZIP of FASTA files.</p>
+<div class="sky" aria-hidden="true"><canvas id="sky"></canvas></div>
+<main class="wrap home">
+  <h1>Tools</h1>
+  <p class="lede">Small web tools I’ve built. Each one lives in its own folder and runs in your browser.</p>
 
-      <form id="batch-form">
-        <label for="genes-input">Gene Names (one per line, or comma / space separated)</label>
-        <textarea id="genes-input" placeholder="TP53&#10;BRCA1&#10;EGFR&#10;KRAS"></textarea>
+  <label for="q" class="sr-only">Search tools</label>
+  <input id="q" class="search" type="search" placeholder="Search tools" autocomplete="off">
+  <p class="count" id="count" aria-live="polite"></p>
+  <ul class="tool-list" id="list"></ul>
+</main>
 
-        <div class="row">
-          <div>
-            <label for="file-input">Or upload a gene list (.txt / .csv)</label>
-            <input id="file-input" type="file" accept=".txt,.csv,.tsv" />
-          </div>
+<script src="assets/tools.js"></script>
+<script>
+  // ----- Tool list -----
+  var list = document.getElementById("list");
+  var count = document.getElementById("count");
+  var q = document.getElementById("q");
 
-          <div>
-            <label for="species-select">Species</label>
-            <select id="species-select">
-              <option value="homo_sapiens" selected>Human (homo_sapiens)</option>
-              <option value="mus_musculus">Mouse (mus_musculus)</option>
-              <option value="rattus_norvegicus">Rat (rattus_norvegicus)</option>
-              <option value="danio_rerio">Zebrafish (danio_rerio)</option>
-              <option value="drosophila_melanogaster">Fruit fly (drosophila_melanogaster)</option>
-              <option value="caenorhabditis_elegans">C. elegans (caenorhabditis_elegans)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="options">
-          <label class="check-label">
-            <input id="all-transcripts" type="checkbox" />
-            Include all coding transcript isoforms (otherwise canonical transcript only)
-          </label>
-          <label class="check-label">
-            <input id="wrap-fasta" type="checkbox" checked />
-            Wrap FASTA sequences at 80 characters per line
-          </label>
-        </div>
-
-        <div class="actions">
-          <button id="run-btn" type="submit">Fetch CDS &amp; Download ZIP</button>
-          <button id="redownload-btn" type="button" class="secondary hidden">Download ZIP Again</button>
-        </div>
-      </form>
-
-      <div id="progress-wrap" class="progress-wrap">
-        <div class="progress-bar-bg">
-          <div id="progress-fill" class="progress-bar-fill"></div>
-        </div>
-        <div id="progress-text" class="progress-text">Starting...</div>
-      </div>
-
-      <div id="error-box" class="error-box"></div>
-    </div>
-
-    <div id="results-card" class="card hidden">
-      <h2 style="margin:0 0 0.25rem; font-size:1.15rem;">Summary</h2>
-      <p id="summary-subtitle" class="subtitle" style="margin-bottom:0.5rem;"></p>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Gene Input</th>
-              <th>Status</th>
-              <th>Transcripts</th>
-              <th>FASTA File</th>
-            </tr>
-          </thead>
-          <tbody id="summary-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const ENSEMBL_REST = "https://rest.ensembl.org";
-    let lastZipBlob = null;
-
-    const form = document.getElementById("batch-form");
-    const genesInput = document.getElementById("genes-input");
-    const fileInput = document.getElementById("file-input");
-    const speciesSelect = document.getElementById("species-select");
-    const allTranscriptsEl = document.getElementById("all-transcripts");
-    const wrapFastaEl = document.getElementById("wrap-fasta");
-    const runBtn = document.getElementById("run-btn");
-    const redownloadBtn = document.getElementById("redownload-btn");
-    const progressWrap = document.getElementById("progress-wrap");
-    const progressFill = document.getElementById("progress-fill");
-    const progressText = document.getElementById("progress-text");
-    const errorBox = document.getElementById("error-box");
-    const resultsCard = document.getElementById("results-card");
-    const summarySubtitle = document.getElementById("summary-subtitle");
-    const summaryBody = document.getElementById("summary-body");
-
-    fileInput.addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const text = await file.text();
-      genesInput.value = text;
+  function render() {
+    var term = q.value.trim().toLowerCase();
+    var all = window.TOOLS || [];
+    var tools = all.filter(function (t) {
+      return (t.name + " " + t.description + " " + t.folder).toLowerCase().indexOf(term) !== -1;
     });
-
-    function parseGeneList(raw) {
-      const tokens = raw
-        .split(/[\s,;]+/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-      return [...new Set(tokens)];
+    list.innerHTML = "";
+    tools.forEach(function (t) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "tools/" + t.folder + "/index.htm";
+      a.innerHTML = '<span class="name"></span><span class="desc"></span><span class="path"></span>';
+      a.querySelector(".name").textContent = t.name;
+      a.querySelector(".desc").textContent = t.description;
+      a.querySelector(".path").textContent = "/tools/" + t.folder + "/";
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    if (!tools.length) {
+      var li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No tools match “" + q.value + "”. Clear the search to see them all.";
+      list.appendChild(li);
     }
+    count.textContent = term ? tools.length + " of " + all.length + " tools" : all.length + (all.length === 1 ? " tool" : " tools");
+  }
+  q.addEventListener("input", render);
+  render();
 
-    function sleep(ms) {
-      return new Promise((r) => setTimeout(r, ms));
-    }
+  // ----- Star field (the one moving thing on the page) -----
+  (function () {
+    var canvas = document.getElementById("sky");
+    var ctx = canvas.getContext("2d");
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var stars = [], w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    async function fetchWithRetry(url, retries = 3) {
-      for (let attempt = 0; attempt <= retries; attempt++) {
-        const resp = await fetch(url, { headers: { Accept: "application/json" } });
-        if (resp.status === 429) {
-          const retryAfter = parseFloat(resp.headers.get("Retry-After") || "1");
-          await sleep((retryAfter + 0.2) * 1000);
-          continue;
-        }
-        return resp;
-      }
-      throw new Error("Rate limited by Ensembl API.");
-    }
-
-    function wrapSequence(seq, width = 80) {
-      const lines = [];
-      for (let i = 0; i < seq.length; i += width) {
-        lines.push(seq.slice(i, i + width));
-      }
-      return lines.join("\n");
-    }
-
-    function sanitizeFilename(name) {
-      return name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    }
-
-    async function fetchGeneCds(geneName, species, allTranscripts) {
-      const lookupUrl = `${ENSEMBL_REST}/lookup/symbol/${encodeURIComponent(species)}/${encodeURIComponent(geneName)}?expand=1`;
-      const lookupResp = await fetchWithRetry(lookupUrl);
-
-      if (lookupResp.status === 400 || lookupResp.status === 404) {
-        throw new Error("Gene not found");
-      }
-      if (!lookupResp.ok) {
-        throw new Error(`HTTP ${lookupResp.status}`);
-      }
-
-      const geneData = await lookupResp.json();
-      const transcripts = geneData.Transcript || [];
-      const coding = transcripts.filter((t) => Boolean(t.Translation));
-
-      if (coding.length === 0) {
-        throw new Error("No coding transcripts (CDS)");
-      }
-
-      let selected;
-      if (allTranscripts) {
-        selected = coding;
-      } else {
-        const canonical = coding.filter((t) => t.is_canonical === 1);
-        selected = canonical.length > 0 ? canonical : [coding[0]];
-      }
-
-      const records = [];
-      for (const t of selected) {
-        await sleep(80);
-        const seqUrl = `${ENSEMBL_REST}/sequence/id/${encodeURIComponent(t.id)}?type=cds`;
-        const seqResp = await fetchWithRetry(seqUrl);
-        if (!seqResp.ok) {
-          throw new Error(`Failed sequence fetch for ${t.id}`);
-        }
-        const seqData = await seqResp.json();
-        records.push({
-          gene_name: geneData.display_name || geneName,
-          gene_id: geneData.id || "",
-          transcript_id: t.id,
-          is_canonical: t.is_canonical === 1,
-          cds_length: seqData.seq.length,
-          cds_sequence: seqData.seq,
+    function size() {
+      var r = canvas.getBoundingClientRect();
+      w = r.width; h = r.height;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(w * h / 5500);
+      stars = [];
+      for (var i = 0; i < n; i++) {
+        stars.push({
+          x: Math.random() * w, y: Math.random() * h,
+          r: Math.random() * 1.3 + .3,
+          a: Math.random() * .6 + .25,
+          s: Math.random() * .12 + .02,
+          p: Math.random() * 6.28,
+          warm: Math.random() < .12
         });
       }
-      return records;
     }
-
-    // --- Minimal zero-dependency ZIP builder (Store / method 0 with CRC32) ---
-    const CRC_TABLE = (() => {
-      const table = new Uint32Array(256);
-      for (let i = 0; i < 256; i++) {
-        let c = i;
-        for (let k = 0; k < 8; k++) {
-          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-        }
-        table[i] = c >>> 0;
+    function draw(t) {
+      ctx.clearRect(0, 0, w, h);
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        var tw = reduce ? 1 : .75 + .25 * Math.sin(t / 1400 + s.p);
+        ctx.globalAlpha = s.a * tw;
+        ctx.fillStyle = s.warm ? "#f0b35b" : "#dfe4ff";
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
+        if (!reduce) { s.x -= s.s; if (s.x < -2) s.x = w + 2; }
       }
-      return table;
-    })();
-
-    function crc32(bytes) {
-      let crc = 0xffffffff;
-      for (let i = 0; i < bytes.length; i++) {
-        crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
-      }
-      return (crc ^ 0xffffffff) >>> 0;
+      if (!reduce) requestAnimationFrame(draw);
     }
-
-    function createZipBlob(files) {
-      const encoder = new TextEncoder();
-      const localParts = [];
-      const centralParts = [];
-      let offset = 0;
-
-      for (const file of files) {
-        const nameBytes = encoder.encode(file.name);
-        const dataBytes = encoder.encode(file.content);
-        const crc = crc32(dataBytes);
-
-        // Local file header (30 bytes + filename)
-        const localHeader = new ArrayBuffer(30);
-        const lv = new DataView(localHeader);
-        lv.setUint32(0, 0x04034b50, true);
-        lv.setUint16(4, 20, true);
-        lv.setUint16(6, 0x0800, true); // UTF-8 flag
-        lv.setUint16(8, 0, true);      // Store (no compression)
-        lv.setUint16(10, 0, true);
-        lv.setUint16(12, 0x5421, true);
-        lv.setUint32(14, crc, true);
-        lv.setUint32(18, dataBytes.length, true);
-        lv.setUint32(22, dataBytes.length, true);
-        lv.setUint16(26, nameBytes.length, true);
-        lv.setUint16(28, 0, true);
-
-        localParts.push(new Uint8Array(localHeader), nameBytes, dataBytes);
-
-        // Central directory header (46 bytes + filename)
-        const centralHeader = new ArrayBuffer(46);
-        const cv = new DataView(centralHeader);
-        cv.setUint32(0, 0x02014b50, true);
-        cv.setUint16(4, 20, true);
-        cv.setUint16(6, 20, true);
-        cv.setUint16(8, 0x0800, true);
-        cv.setUint16(10, 0, true);
-        cv.setUint16(12, 0, true);
-        cv.setUint16(14, 0x5421, true);
-        cv.setUint32(16, crc, true);
-        cv.setUint32(20, dataBytes.length, true);
-        cv.setUint32(24, dataBytes.length, true);
-        cv.setUint16(28, nameBytes.length, true);
-        cv.setUint16(30, 0, true);
-        cv.setUint16(32, 0, true);
-        cv.setUint16(34, 0, true);
-        cv.setUint16(36, 0, true);
-        cv.setUint32(38, 0, true);
-        cv.setUint32(42, offset, true);
-
-        centralParts.push(new Uint8Array(centralHeader), nameBytes);
-        offset += 30 + nameBytes.length + dataBytes.length;
-      }
-
-      const centralSize = centralParts.reduce((sum, p) => sum + p.length, 0);
-
-      // End of central directory (22 bytes)
-      const eocd = new ArrayBuffer(22);
-      const ev = new DataView(eocd);
-      ev.setUint32(0, 0x06054b50, true);
-      ev.setUint16(4, 0, true);
-      ev.setUint16(6, 0, true);
-      ev.setUint16(8, files.length, true);
-      ev.setUint16(10, files.length, true);
-      ev.setUint32(12, centralSize, true);
-      ev.setUint32(16, offset, true);
-      ev.setUint16(20, 0, true);
-
-      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], {
-        type: "application/zip",
-      });
-    }
-
-    function triggerDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    function showError(msg) {
-      errorBox.textContent = msg;
-      errorBox.style.display = "block";
-    }
-
-    function clearError() {
-      errorBox.textContent = "";
-      errorBox.style.display = "none";
-    }
-
-    redownloadBtn.addEventListener("click", () => {
-      if (lastZipBlob) triggerDownload(lastZipBlob, "cds_fasta_sequences.zip");
-    });
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clearError();
-      resultsCard.classList.add("hidden");
-      redownloadBtn.classList.add("hidden");
-      summaryBody.innerHTML = "";
-      lastZipBlob = null;
-
-      const genes = parseGeneList(genesInput.value);
-      if (genes.length === 0) {
-        showError("Please enter at least one gene name.");
-        return;
-      }
-
-      const species = speciesSelect.value;
-      const allTranscripts = allTranscriptsEl.checked;
-      const wrap = wrapFastaEl.checked;
-
-      runBtn.disabled = true;
-      progressWrap.style.display = "block";
-      progressFill.style.width = "0%";
-
-      const zipFiles = [];
-      const summaryRows = [["input_gene", "status", "gene_id", "transcript_id", "is_canonical", "cds_length", "fasta_file", "error"]];
-      let successCount = 0;
-
-      for (let i = 0; i < genes.length; i++) {
-        const gene = genes[i];
-        progressText.textContent = `Fetching ${i + 1} / ${genes.length}: ${gene}...`;
-        progressFill.style.width = `${Math.round(((i + 0.5) / genes.length) * 100)}%`;
-
-        const tr = document.createElement("tr");
-        const tdGene = document.createElement("td");
-        tdGene.textContent = gene;
-        const tdStatus = document.createElement("td");
-        const tdCount = document.createElement("td");
-        const tdFile = document.createElement("td");
-
-        try {
-          const records = await fetchGeneCds(gene, species, allTranscripts);
-          const fastaName = `${sanitizeFilename(gene)}.fasta`;
-
-          const fastaText = records.map((r) => {
-            const header = `>${r.gene_name}|${r.transcript_id}|gene_id=${r.gene_id}|canonical=${r.is_canonical}|length=${r.cds_length}`;
-            const seq = wrap ? wrapSequence(r.cds_sequence, 80) : r.cds_sequence;
-            return `${header}\n${seq}`;
-          }).join("\n") + "\n";
-
-          zipFiles.push({ name: fastaName, content: fastaText });
-
-          for (const r of records) {
-            summaryRows.push([gene, "OK", r.gene_id, r.transcript_id, r.is_canonical, r.cds_length, fastaName, ""]);
-          }
-
-          successCount++;
-          tdStatus.className = "status-ok";
-          tdStatus.textContent = "OK";
-          tdCount.textContent = records.length;
-          tdFile.textContent = fastaName;
-        } catch (err) {
-          summaryRows.push([gene, "FAILED", "", "", "", "", "", err.message]);
-          tdStatus.className = "status-err";
-          tdStatus.textContent = err.message;
-          tdCount.textContent = "0";
-          tdFile.textContent = "—";
-        }
-
-        tr.append(tdGene, tdStatus, tdCount, tdFile);
-        summaryBody.appendChild(tr);
-        progressFill.style.width = `${Math.round(((i + 1) / genes.length) * 100)}%`;
-
-        if (i < genes.length - 1) await sleep(100);
-      }
-
-      if (zipFiles.length === 0) {
-        showError("No CDS sequences could be fetched for any of the provided genes.");
-      } else {
-        const csvContent = summaryRows
-          .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","))
-          .join("\n") + "\n";
-
-        zipFiles.push({ name: "_summary.csv", content: csvContent });
-        lastZipBlob = createZipBlob(zipFiles);
-        triggerDownload(lastZipBlob, "cds_fasta_sequences.zip");
-        redownloadBtn.classList.remove("hidden");
-      }
-
-      progressText.textContent = `Done! ${successCount} of ${genes.length} gene(s) fetched.`;
-      summarySubtitle.textContent = `${successCount} succeeded, ${genes.length - successCount} failed.`;
-      resultsCard.classList.remove("hidden");
-      runBtn.disabled = false;
-    });
-  </script>
+    size(); draw(0);
+    window.addEventListener("resize", function () { size(); if (reduce) draw(0); });
+  })();
+</script>
 </body>
 </html>
