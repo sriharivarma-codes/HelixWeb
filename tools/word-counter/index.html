@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js"></script>
+</head>
+<body>
+<main class="wrap tool">
+  <a class="back" href="../../index.htm">← All tools</a>
+  <h1>Word counter</h1>
+  <p class="lede">Paste or type text. Counts update as you go.</p>
+
+  <label for="text" style="position:absolute;left:-9999px">Your text</label>
+  <textarea id="text" placeholder="Start typing or paste text here"></textarea>
+
+  <div class="stats">
+    <div><strong id="words">0</strong><span>Words</span></div>
+    <div><strong id="chars">0</strong><span>Characters</span></div>
+    <div><strong id="nospace">0</strong><span>Without spaces</span></div>
+    <div><strong id="sentences">0</strong><span>Sentences</span></div>
+    <div><strong id="read">0 min</strong><span>Reading time</span></div>
+  </div>
+</main>
+<script>
+  var t = document.getElementById("text");
+  function $(id) { return document.getElementById(id); }
+  function update() {
+    var s = t.value;
+    var words = (s.trim().match(/\S+/g) || []).length;
+    var sentences = (s.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || []).filter(function (x) { return x.trim(); }).length;
+    $("words").textContent = words;
+    $("chars").textContent = s.length;
+    $("nospace").textContent = s.replace(/\s/g, "").length;
+    $("sentences").textContent = sentences;
+    $("read").textContent = words ? Math.max(1, Math.round(words / 230)) + " min" : "0 min";
+  }
+  t.addEventListener("input", update);
+  update();
+</script>
+</body>
+</html>

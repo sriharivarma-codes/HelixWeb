@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base64 encoder / decoder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js"></script>
+</head>
+<body>
+<main class="wrap tool">
+  <a class="back" href="../../index.htm">← All tools</a>
+  <h1>Base64 encoder / decoder</h1>
+  <p class="lede">Convert text to Base64 and back. Everything stays in your browser.</p>
+
+  <label for="input" style="position:absolute;left:-9999px">Input</label>
+  <textarea id="input" placeholder="Text or Base64 goes here"></textarea>
+  <div class="actions">
+    <button id="enc">Encode</button>
+    <button id="dec" class="secondary">Decode</button>
+    <button id="copy" class="secondary">Copy result</button>
+  </div>
+  <p class="error" id="err" role="alert"></p>
+
+  <label for="output" style="position:absolute;left:-9999px">Result</label>
+  <textarea id="output" readonly placeholder="Result appears here"></textarea>
+</main>
+<script>
+  function $(id) { return document.getElementById(id); }
+  function bytesToBinary(bytes) { var s = ""; bytes.forEach(function (b) { s += String.fromCharCode(b); }); return s; }
+
+  $("enc").onclick = function () {
+    $("err").textContent = "";
+    var bytes = new TextEncoder().encode($("input").value);
+    $("output").value = btoa(bytesToBinary(Array.from(bytes)));
+  };
+  $("dec").onclick = function () {
+    $("err").textContent = "";
+    try {
+      var bin = atob($("input").value.trim());
+      var bytes = Uint8Array.from(bin, function (c) { return c.charCodeAt(0); });
+      $("output").value = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch (e) {
+      $("output").value = "";
+      $("err").textContent = "That isn’t valid Base64 text. Check for missing or extra characters.";
+    }
+  };
+  $("copy").onclick = function () {
+    var v = $("output").value;
+    if (!v) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(v);
+    else { $("output").select(); document.execCommand("copy"); }
+    $("copy").textContent = "Copied";
+    setTimeout(function () { $("copy").textContent = "Copy result"; }, 1500);
+  };
+</script>
+</body>
+</html>
