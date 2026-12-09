@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gene CDS Fetcher</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --danger: #cf222e;
+      --danger-bg: #ffebe9;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      margin: 0 0 1.25rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.95rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    button {
+      padding: 0.6rem 1.1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: var(--bg);
+    }
+
+    .options-row {
+      margin-top: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .options-row label {
+      margin: 0;
+      font-weight: 400;
+      cursor: pointer;
+    }
+
+    .error {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(207, 34, 46, 0.3);
+      display: none;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .results-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+
+    .seq-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      max-width: 320px;
+      word-break: break-all;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 999px;
+      background: #ddf4ff;
+      color: #0969da;
+    }
+
+    .copy-btn {
+      padding: 0.25rem 0.55rem;
+      font-size: 0.78rem;
+      margin-top: 0.35rem;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Gene CDS Fetcher</h1>
+      <p class="subtitle">Fetch Coding Sequences (CDS) from Ensembl and export as CSV.</p>
+
+      <form id="cds-form">
+        <div class="form-grid">
+          <div>
+            <label for="gene-input">Gene Symbol</label>
+            <input id="gene-input" type="text" placeholder="e.g. TP53, BRCA1, EGFR" required />
+          </div>
+
+          <div>
+            <label for="species-select">Species</label>
+            <select id="species-select">
+              <option value="homo_sapiens" selected>Human (homo_sapiens)</option>
+              <option value="mus_musculus">Mouse (mus_musculus)</option>
+              <option value="rattus_norvegicus">Rat (rattus_norvegicus)</option>
+              <option value="danio_rerio">Zebrafish (danio_rerio)</option>
+              <option value="drosophila_melanogaster">Fruit fly (drosophila_melanogaster)</option>
+              <option value="caenorhabditis_elegans">C. elegans (caenorhabditis_elegans)</option>
+            </select>
+          </div>
+
+          <button id="fetch-btn" type="submit">Fetch CDS</button>
+        </div>
+
+        <div class="options-row">
+          <input id="all-transcripts" type="checkbox" />
+          <label for="all-transcripts">Include all coding transcript isoforms (otherwise canonical only)</label>
+        </div>
+      </form>
+
+      <div id="error-box" class="error"></div>
+    </div>
+
+    <div id="results-card" class="card hidden">
+      <div class="results-header">
+        <h2 id="results-title">Results</h2>
+        <button id="download-csv-btn" type="button" class="secondary">Download CSV</button>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Gene</th>
+              <th>Transcript ID</th>
+              <th>Canonical</th>
+              <th>Length (bp)</th>
+              <th>CDS Sequence</th>
+            </tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ENSEMBL_REST = "https://rest.ensembl.org";
+    let currentRows = [];
+    let currentGeneQuery = "";
+
+    const form = document.getElementById("cds-form");
+    const geneInput = document.getElementById("gene-input");
+    const speciesSelect = document.getElementById("species-select");
+    const allTranscriptsCheckbox = document.getElementById("all-transcripts");
+    const fetchBtn = document.getElementById("fetch-btn");
+    const errorBox = document.getElementById("error-box");
+    const resultsCard = document.getElementById("results-card");
+    const resultsTitle = document.getElementById("results-title");
+    const resultsBody = document.getElementById("results-body");
+    const downloadCsvBtn = document.getElementById("download-csv-btn");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.style.display = "none";
+    }
+
+    async function fetchJson(url) {
+      const resp = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!resp.ok) {
+        const errText = await resp.text();
+        throw new Error(`HTTP ${resp.status}: ${errText}`);
+      }
+      return resp.json();
+    }
+
+    async function getCdsForGene(geneName, species, allTranscripts) {
+      const lookupUrl = `${ENSEMBL_REST}/lookup/symbol/${encodeURIComponent(species)}/${encodeURIComponent(geneName)}?expand=1`;
+      let geneData;
+      try {
+        geneData = await fetchJson(lookupUrl);
+      } catch (e) {
+        throw new Error(`Gene "${geneName}" not found for species "${species}".`);
+      }
+
+      const transcripts = geneData.Transcript || [];
+      const codingTranscripts = transcripts.filter((t) => Boolean(t.Translation));
+
+      if (codingTranscripts.length === 0) {
+        throw new Error(`No protein-coding transcripts with CDS found for "${geneName}".`);
+      }
+
+      let selected;
+      if (allTranscripts) {
+        selected = codingTranscripts;
+      } else {
+        const canonical = codingTranscripts.filter((t) => t.is_canonical === 1);
+        selected = canonical.length > 0 ? canonical : [codingTranscripts[0]];
+      }
+
+      const rows = await Promise.all(
+        selected.map(async (t) => {
+          const seqUrl = `${ENSEMBL_REST}/sequence/id/${encodeURIComponent(t.id)}?type=cds`;
+          const seqData = await fetchJson(seqUrl);
+          return {
+            gene_name: geneData.display_name || geneName,
+            gene_id: geneData.id || "",
+            transcript_id: t.id,
+            is_canonical: t.is_canonical === 1,
+            cds_length: seqData.seq.length,
+            cds_sequence: seqData.seq,
+          };
+        })
+      );
+
+      return rows;
+    }
+
+    function renderResults(rows) {
+      resultsBody.innerHTML = "";
+
+      rows.forEach((row) => {
+        const tr = document.createElement("tr");
+
+        const tdGene = document.createElement("td");
+        tdGene.innerHTML = `<strong>${escapeHtml(row.gene_name)}</strong><br><small style="color:#656d76">${escapeHtml(row.gene_id)}</small>`;
+
+        const tdTid = document.createElement("td");
+        tdTid.textContent = row.transcript_id;
+
+        const tdCanonical = document.createElement("td");
+        tdCanonical.innerHTML = row.is_canonical ? `<span class="badge">Canonical</span>` : "No";
+
+        const tdLen = document.createElement("td");
+        tdLen.textContent = row.cds_length.toLocaleString();
+
+        const tdSeq = document.createElement("td");
+        tdSeq.className = "seq-cell";
+
+        const preview = row.cds_sequence.length > 90
+          ? `${row.cds_sequence.slice(0, 90)}...`
+          : row.cds_sequence;
+
+        const seqSpan = document.createElement("div");
+        seqSpan.textContent = preview;
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "secondary copy-btn";
+        copyBtn.textContent = "Copy full CDS";
+        copyBtn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(row.cds_sequence);
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => (copyBtn.textContent = "Copy full CDS"), 1500);
+        });
+
+        tdSeq.appendChild(seqSpan);
+        tdSeq.appendChild(copyBtn);
+
+        tr.append(tdGene, tdTid, tdCanonical, tdLen, tdSeq);
+        resultsBody.appendChild(tr);
+      });
+
+      resultsTitle.textContent = `Results (${rows.length} transcript${rows.length === 1 ? "" : "s"})`;
+      resultsCard.classList.remove("hidden");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toCsvCell(value) {
+      const str = String(value);
+      if (/[",\n\r]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    function downloadCsv(rows, filename) {
+      const headers = ["gene_name", "gene_id", "transcript_id", "is_canonical", "cds_length", "cds_sequence"];
+      const lines = [
+        headers.join(","),
+        ...rows.map((r) => headers.map((h) => toCsvCell(r[h])).join(",")),
+      ];
+
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+      resultsCard.classList.add("hidden");
+
+      const gene = geneInput.value.trim();
+      if (!gene) return;
+
+      const species = speciesSelect.value;
+      const allTranscripts = allTranscriptsCheckbox.checked;
+
+      fetchBtn.disabled = true;
+      fetchBtn.textContent = "Fetching...";
+
+      try {
+        currentRows = await getCdsForGene(gene, species, allTranscripts);
+        currentGeneQuery = gene;
+        renderResults(currentRows);
+      } catch (err) {
+        showError(err.message || "Failed to fetch CDS.");
+      } finally {
+        fetchBtn.disabled = false;
+        fetchBtn.textContent = "Fetch CDS";
+      }
+    });
+
+    downloadCsvBtn.addEventListener("click", () => {
+      if (currentRows.length === 0) return;
+      downloadCsv(currentRows, `${currentGeneQuery}_cds.csv`);
+    });
+  </script>
+</body>
+</html>
