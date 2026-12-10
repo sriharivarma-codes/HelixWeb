@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primer visualizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/style.css">
+<script src="../../assets/site.js"></script>
+<style>
+  .wrap.wide { max-width: 72rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  @media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+  textarea.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .85rem; min-height: 12rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-top: .6rem; }
+  .row input[type="file"] { font-size: .85rem; max-width: 100%; }
+  .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .8rem 1.2rem; margin-top: .8rem; }
+  .settings label { display: block; font-size: .85rem; color: var(--muted); }
+  .settings input { margin-top: .25rem; padding: .5rem .7rem; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; padding: 1.1rem 1.2rem; margin-top: 1.5rem; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 .8rem; letter-spacing: -0.01em; }
+  .summary { margin-top: 2rem; font-weight: 600; }
+  .notes { margin: .8rem 0 0; padding: .8rem 1rem .8rem 2rem; background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--cy3); border-radius: 12px; color: var(--muted); font-size: .9rem; }
+  .notes li { margin: .2rem 0; }
+  tr.sel td { background: var(--accent-soft); }
+  tr.pick { cursor: pointer; }
+  .sw { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-right: .4rem; vertical-align: -1px; }
+  .mono-cell { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .8rem; word-break: break-all; }
+  .tail { opacity: .55; }
+  .viz { display: grid; grid-template-columns: 1fr 15rem; gap: 1.25rem; align-items: start; }
+  @media (max-width: 820px) { .viz { grid-template-columns: 1fr; } }
+  svg text { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+  .maparea { overflow-x: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 .8rem; font-size: .82rem; color: var(--muted); }
+  .seqview { overflow-x: auto; padding: .6rem .2rem 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .84rem; line-height: 1.5; font-variant-ligatures: none; }
+  .srow { display: grid; grid-template-columns: 6ch 62ch; column-gap: 1.2ch; margin-bottom: 1rem; width: max-content; }
+  .srow .lab { text-align: right; color: var(--muted); }
+  .cont { position: relative; width: 62ch; }
+  .ln { white-space: pre; height: 1.5em; }
+  .ruler { color: var(--muted); font-size: .75rem; }
+  .lane { position: relative; height: 1.5em; }
+  .strands { position: relative; }
+  .shade { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); }
+  .s-top, .s-bot { position: relative; }
+  .s-bot { color: var(--muted); }
+  .seg { position: absolute; top: 1px; height: 1.35em; line-height: 1.35em; white-space: pre;
+         background: color-mix(in srgb, var(--pc) 32%, transparent); box-shadow: inset 0 -2px 0 var(--pc); }
+  .seg.tail { background: transparent; box-shadow: none; outline: 1px dashed var(--pc); outline-offset: -1px; opacity: .85; }
+  .seg.tipR { border-right: 4px solid var(--pc); border-radius: 0 6px 6px 0; }
+  .seg.tipL { border-left: 4px solid var(--pc); border-radius: 6px 0 0 6px; }
+  .seg.faded { opacity: .45; }
+  .mm { color: var(--danger); font-weight: 700; text-decoration: underline; }
+  .pseq { width: 100%; min-height: 8rem; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .8rem; }
+  .small { font-size: .85rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="wrap wide tool">
+  <a class="back" href="../../index.htm">← All tools</a>
+  <h1>Primer visualizer</h1>
+  <p class="lede">Paste a template (for example a CDS from the CDS fetcher) and your primers. The tool finds where each primer binds, predicts the PCR products, and draws them on the sequence, like a lightweight SnapGene.</p>
+
+  <div class="two">
+    <div>
+      <label class="field" for="tpl">Template sequence</label>
+      <textarea id="tpl" class="mono" spellcheck="false" placeholder="&gt;TP53 CDS&#10;ATGGAGGAGCCGCAGTCAGATCCTAGC..."></textarea>
+      <div class="row">
+        <input type="file" id="file" accept=".fa,.fasta,.fna,.txt,.seq,text/plain" aria-label="Load template from a FASTA file">
+      </div>
+      <p class="hint">FASTA or plain sequence. Digits, spaces and line breaks are ignored. Only the first FASTA record is used.</p>
+    </div>
+    <div>
+      <label class="field" for="pr">Primers</label>
+      <textarea id="pr" class="mono" spellcheck="false" placeholder="# pair: name  forward  reverse&#10;TP53_pair  ATGGAGGAGCCGCAGTCAGAT  TCAGTCTGAGTCAGGCCCTTC&#10;# or single primers: name  sequence&#10;TP53_F2  CCTCACCATCATCACACTGG"></textarea>
+      <p class="hint">One entry per line, separated by spaces, tabs or commas. Three columns = a pair (name, forward, reverse). Two columns = a single primer (name, sequence). FASTA also works. Sequences are 5′→3′. Lines starting with # are ignored.</p>
+    </div>
+  </div>
+
+  <details class="opts">
+    <summary>Binding settings</summary>
+    <div class="settings">
+      <label>Max mismatches<input id="mm" type="text" inputmode="numeric" value="2"></label>
+      <label>Exact 3′ end (nt)<input id="clamp" type="text" inputmode="numeric" value="6"></label>
+      <label>Min binding length (nt)<input id="minb" type="text" inputmode="numeric" value="15"></label>
+      <label>Max product size (bp)<input id="maxs" type="text" inputmode="numeric" value="10000"></label>
+    </div>
+    <p class="hint">A primer binds where its 3′ end matches the template exactly and the rest matches with few mismatches. Extra 5′ bases (restriction sites, tags) are drawn as tails and included in the product.</p>
+  </details>
+
+  <div class="actions">
+    <button id="go">Analyze</button>
+    <button id="example" class="secondary" type="button">Load example</button>
+  </div>
+  <p class="error" id="err" role="alert"></p>
+
+  <div id="out" hidden>
+    <p class="summary" id="summary"></p>
+    <ul class="notes" id="notes" hidden></ul>
+
+    <section class="card">
+      <h2>Predicted PCR products</h2>
+      <div class="table-scroll" style="border-radius:12px;border-top:1px solid var(--rule)">
+        <table id="prodTable" style="min-width:44rem"><thead><tr>
+          <th>Pair</th><th class="num">Size</th><th>Template span</th><th>Forward</th><th>Reverse</th><th>Notes</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+      <p class="small" style="margin:.6rem 0 0">Click a row to show that product on the map, gel and sequence.</p>
+    </section>
+
+    <section class="card">
+      <h2>Map and virtual gel</h2>
+      <div class="viz">
+        <div class="maparea"><svg id="map" role="img" aria-label="Linear map of primer binding sites and the selected PCR product"></svg></div>
+        <div><svg id="gel" role="img" aria-label="Virtual agarose gel of predicted products"></svg></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Sequence view</h2>
+      <div class="legend" id="legend"></div>
+      <div class="seqview" id="seq"></div>
+      <p class="small" style="margin:.4rem 0 0">Forward primers sit above the top strand, reverse primers below the bottom strand. Solid = binds the template, dashed = 5′ tail, red = mismatch. The shaded block is the selected product.</p>
+    </section>
+
+    <section class="card">
+      <h2>Selected product sequence</h2>
+      <p class="small" id="pinfo" style="margin:0 0 .6rem"></p>
+      <textarea id="pseq" class="pseq" readonly></textarea>
+      <div class="actions">
+        <button id="copy" class="secondary" type="button">Copy FASTA</button>
+        <button id="dl" class="secondary" type="button">Download FASTA</button>
+        <button id="dlall" class="secondary" type="button">Download all products</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Primers</h2>
+      <div class="table-scroll" style="border-radius:12px;border-top:1px solid var(--rule)">
+        <table id="primTable" style="min-width:48rem"><thead><tr>
+          <th>Name</th><th>Sequence (5′→3′)</th><th class="num">Length</th><th class="num">GC %</th><th class="num">Tm °C</th><th>Binding sites</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+      <p class="small" style="margin:.6rem 0 0">Tm is a nearest-neighbour estimate (50 mM Na⁺, 0.5 µM primer) of the part of the primer that binds, assuming perfect pairing. Lowercase letters are 5′ tails.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  var NS = "http://www.w3.org/2000/svg";
+  var COMP = { A: "T", T: "A", C: "G", G: "C", N: "N" };
+  function comp(c) { return COMP[c] || "N"; }
+  function rc(s) { var o = ""; for (var i = s.length - 1; i >= 0; i--) o += comp(s[i]); return o; }
+  function rev(s) { return s.split("").reverse().join(""); }
+  function eq(a, b) { return a === "N" || b === "N" || a === b; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function wrap(s, n) { return (s.match(new RegExp(".{1," + n + "}", "g")) || []).join("\n"); }
+  function color(i) { return "hsl(" + ((i * 47 + 210) % 360) + " 68% 52%)"; }
+
+  // ---------- Tm (SantaLucia 1998 nearest neighbour) ----------
+  var NN = { AA: [-7.9, -22.2], TT: [-7.9, -22.2], AT: [-7.2, -20.4], TA: [-7.2, -21.3], CA: [-8.5, -22.7], TG: [-8.5, -22.7],
+    GT: [-8.4, -22.4], AC: [-8.4, -22.4], CT: [-7.8, -21.0], AG: [-7.8, -21.0], GA: [-8.2, -22.2], TC: [-8.2, -22.2],
+    CG: [-10.6, -27.2], GC: [-9.8, -24.4], GG: [-8.0, -19.9], CC: [-8.0, -19.9] };
+  function tm(s) {
+    if (s.length < 8 || /N/.test(s)) return null;
+    var H = 0, S = 0, i;
+    for (i = 0; i < s.length - 1; i++) { var v = NN[s.substr(i, 2)]; H += v[0]; S += v[1]; }
+    [s[0], s[s.length - 1]].forEach(function (b) { if (b === "G" || b === "C") { H += 0.1; S += -2.8; } else { H += 2.3; S += 4.1; } });
+    S += 0.368 * (s.length - 1) * Math.log(0.05);
+    return H * 1000 / (S + 1.987 * Math.log(0.5e-6 / 4)) - 273.15;
+  }
+  function gc(s) { var n = 0; for (var i = 0; i < s.length; i++) if (s[i] === "G" || s[i] === "C") n++; return s.length ? 100 * n / s.length : 0; }
+
+  // ---------- parsing ----------
+  function cleanSeq(s) { return s.toUpperCase().replace(/U/g, "T"); }
+  function isSeq(t) { return /^[ACGTUNacgtun]{10,}$/.test(t); }
+  function parseTemplate(txt) {
+    var name = "Template", seq = "", seen = false, done = false, ignored = 0;
+    txt.split(/\r?\n/).forEach(function (line) {
+      if (done) return;
+      if (line[0] === ">") { if (seen && seq) { done = true; return; } name = line.slice(1).trim() || name; seen = true; return; }
+      var up = cleanSeq(line.replace(/[\d\s]/g, ""));
+      var keep = up.replace(/[^ACGTN]/g, "");
+      ignored += up.length - keep.length;
+      seq += keep;
+    });
+    return { name: name, seq: seq, ignored: ignored };
+  }
+  function parsePrimers(txt) {
+    var errors = [], all = [], pairs = [], singles = [];
+    function mk(name, seq, line) {
+      var s = cleanSeq(seq);
+      if (!/^[ACGTN]+$/.test(s)) { errors.push("Line " + line + ": “" + name + "” has characters other than A, C, G, T, N."); return null; }
+      if (s.length < 10) { errors.push("Line " + line + ": “" + name + "” is shorter than 10 nt."); return null; }
+      var p = { name: name, seq: s, idx: all.length, sites: [] };
+      all.push(p); return p;
+    }
+    if (/^\s*>/m.test(txt)) {
+      var cur = null, lines = txt.split(/\r?\n/), recs = [];
+      lines.forEach(function (l, i) {
+        if (l[0] === ">") { cur = { name: l.slice(1).trim() || "Primer " + (recs.length + 1), seq: "", line: i + 1 }; recs.push(cur); }
+        else if (cur) cur.seq += l.replace(/\s/g, "");
+      });
+      recs.forEach(function (r) { var p = mk(r.name, r.seq, r.line); if (p) singles.push(p); });
+    } else {
+      txt.split(/\r?\n/).forEach(function (raw, i) {
+        var line = raw.replace(/#.*/, "").trim(); if (!line) return;
+        var t = line.split(/[\s,;]+/).filter(Boolean), ln = i + 1;
+        if (t.length >= 3) {
+          var f = mk(t[0] + " (F)", t[1], ln), r = mk(t[0] + " (R)", t[2], ln);
+          if (f && r) { f.dir = "F"; r.dir = "R"; pairs.push({ name: t[0], f: f, r: r }); }
+        } else if (t.length === 2 && isSeq(t[0]) && isSeq(t[1])) {
+          var f2 = mk("Pair " + (pairs.length + 1) + " (F)", t[0], ln), r2 = mk("Pair " + (pairs.length + 1) + " (R)", t[1], ln);
+          if (f2 && r2) pairs.push({ name: "Pair " + (pairs.length + 1), f: f2, r: r2 });
+        } else if (t.length === 2) {
+          var p = mk(t[0], t[1], ln); if (p) singles.push(p);
+        } else if (t.length === 1 && isSeq(t[0])) {
+          var p1 = mk("Primer " + (all.length + 1), t[0], ln); if (p1) singles.push(p1);
+        } else errors.push("Line " + ln + ": could not read “" + line.slice(0, 40) + "”.");
+      });
+    }
+    return { all: all, pairs: pairs, singles: singles, errors: errors };
+  }
+
+  // ---------- primer binding ----------
+  function findSites(T, p, o) {
+    var P = p.seq, n = P.length, seq3 = rev(P), L = T.length, out = [];
+    function scan(getT, isFwd, pos) {
+      var mm = 0, last = -1, k, t, a;
+      for (k = 0; k < n; k++) {
+        t = getT(k); if (t === null) break;
+        a = isFwd ? seq3[k] : comp(seq3[k]);
+        if (!eq(a, t)) { if (k < o.clamp) return null; mm++; if (mm > o.mm) break; } else last = k;
+      }
+      var b = last + 1; if (b < o.minb) return null;
+      var mmk = [];
+      for (k = 0; k < b; k++) { t = getT(k); a = isFwd ? seq3[k] : comp(seq3[k]); if (!eq(a, t)) mmk.push(k); }
+      var s = { p: p, strand: isFwd ? "+" : "-", n: n, b: b, tail: n - b, mmN: mmk.length };
+      if (isFwd) { s.end3 = pos; s.col0 = pos - n + 1; s.bs = pos - b + 1; s.be = pos; s.chars = P; s.mmCols = mmk.map(function (k) { return pos - k; }); }
+      else { s.end3 = pos; s.col0 = pos; s.bs = pos; s.be = pos + b - 1; s.chars = seq3; s.mmCols = mmk.map(function (k) { return pos + k; }); }
+      s.colN = s.col0 + n - 1;
+      return s;
+    }
+    for (var e = 0; e < L && out.length < 60; e++) { var f = scan(function (k) { return e - k >= 0 ? T[e - k] : null; }, true, e); if (f) out.push(f); }
+    for (var st = 0; st < L && out.length < 60; st++) { var r = scan(function (k) { return st + k < L ? T[st + k] : null; }, false, st); if (r) out.push(r); }
+    return out;
+  }
+  function makeProducts(T, pair, o, tag) {
+    var res = [];
+    pair.f.sites.forEach(function (F) {
+      if (F.strand !== "+") return;
+      pair.r.sites.forEach(function (R) {
+        if (R.strand !== "-" || R.end3 <= F.end3) return;
+        var size = pair.f.seq.length + (R.end3 - F.end3 - 1) + pair.r.seq.length;
+        if (size > o.maxs) return;
+        res.push({ pair: pair.name, f: pair.f, r: pair.r, F: F, R: R, size: size,
+          seq: pair.f.seq + T.slice(F.end3 + 1, R.end3) + rc(pair.r.seq), explicit: !!pair.explicit });
+      });
+    });
+    return res;
+  }
+
+  // ---------- state ----------
+  var S = { T: "", name: "", primers: [], products: [], sel: 0, sites: [] };
+
+  function analyze() {
+    $("err").textContent = "";
+    var tpl = parseTemplate($("tpl").value);
+    if (tpl.seq.length < 30) { $("err").textContent = "Paste a template sequence of at least 30 nt."; return; }
+    var pr = parsePrimers($("pr").value);
+    if (!pr.all.length) { $("err").textContent = pr.errors[0] || "Enter at least one primer."; return; }
+    function num(id, d, lo, hi) { var v = parseInt($(id).value, 10); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); }
+    var o = { mm: num("mm", 2, 0, 6), clamp: num("clamp", 6, 0, 20), minb: num("minb", 15, 8, 60), maxs: num("maxs", 10000, 50, 200000) };
+    var T = tpl.seq, notes = [];
+    pr.errors.forEach(function (e) { notes.push(e); });
+    if (tpl.ignored) notes.push(tpl.ignored + " characters in the template were not A, C, G, T or N and were ignored.");
+
+    pr.all.forEach(function (p) { p.sites = findSites(T, p, o); });
+    var products = [];
+    pr.pairs.forEach(function (pair) {
+      pair.explicit = true;
+      var prods = makeProducts(T, pair, o);
+      prods.forEach(function (x) { products.push(x); });
+      if (!prods.length) {
+        var fp = pair.f.sites.filter(function (s) { return s.strand === "+"; }), fm = pair.f.sites.filter(function (s) { return s.strand === "-"; });
+        var rp = pair.r.sites.filter(function (s) { return s.strand === "+"; }), rm = pair.r.sites.filter(function (s) { return s.strand === "-"; });
+        var why;
+        if (!pair.f.sites.length && !pair.r.sites.length) why = "neither primer binds the template with these settings";
+        else if (!fp.length && fm.length) why = "the forward primer binds the opposite strand (it may be the reverse complement of what you intended)";
+        else if (!rm.length && rp.length) why = "the reverse primer binds the same strand as a forward primer (check its orientation)";
+        else if (!fp.length) why = "the forward primer does not bind";
+        else if (!rm.length) why = "the reverse primer does not bind";
+        else why = "the forward site is not upstream of the reverse site, or the product is larger than " + o.maxs + " bp";
+        notes.push("No product for " + pair.name + ": " + why + ".");
+      } else if (prods.length > 1) notes.push(pair.name + " gives " + prods.length + " products, so it may amplify more than one band.");
+    });
+    // singles: test every ordered combination
+    var s = pr.singles;
+    for (var i = 0; i < s.length; i++) for (var j = 0; j < s.length; j++) {
+      if (i === j) continue;
+      makeProducts(T, { name: s[i].name + " × " + s[j].name, f: s[i], r: s[j] }, o).forEach(function (x) { products.push(x); });
+    }
+    pr.all.forEach(function (p) { if (!p.sites.length) notes.push("“" + p.name + "” has no binding site on the template with the current settings."); });
+
+    S.T = T; S.name = tpl.name; S.primers = pr.all; S.products = products; S.sel = 0; S.o = o; S.pairs = pr.pairs;
+    S.sites = []; pr.all.forEach(function (p) { p.sites.forEach(function (x) { S.sites.push(x); }); });
+
+    $("out").hidden = false;
+    $("summary").textContent = tpl.name + " · " + T.length + " bp · " + pr.all.length + " primer" + (pr.all.length === 1 ? "" : "s") + " · " +
+      products.length + " predicted product" + (products.length === 1 ? "" : "s");
+    var ul = $("notes"); ul.innerHTML = ""; ul.hidden = !notes.length;
+    notes.forEach(function (n) { var li = document.createElement("li"); li.textContent = n; ul.appendChild(li); });
+    renderPrimers(); renderProducts(); renderAll();
+  }
+
+  // ---------- tables ----------
+  function spanTxt(F, R) { return (F.bs + 1) + "–" + (R.be + 1); }
+  function renderProducts() {
+    var tb = $("prodTable").querySelector("tbody"); tb.innerHTML = "";
+    if (!S.products.length) {
+      var tr0 = document.createElement("tr"), td0 = document.createElement("td"); td0.colSpan = 6; td0.textContent = "No products predicted."; tr0.appendChild(td0); tb.appendChild(tr0); return;
+    }
+    S.products.forEach(function (x, i) {
+      var tr = document.createElement("tr"); tr.className = "pick" + (i === S.sel ? " sel" : ""); tr.tabIndex = 0;
+      var notes = [];
+      if (x.F.mmN + x.R.mmN) notes.push((x.F.mmN + x.R.mmN) + " mismatch" + (x.F.mmN + x.R.mmN > 1 ? "es" : ""));
+      if (x.F.tail || x.R.tail) notes.push("5′ tail" + (x.F.tail && x.R.tail ? "s" : ""));
+      function cell(t, c) { var td = document.createElement("td"); if (c) td.className = c; td.textContent = t; tr.appendChild(td); return td; }
+      cell(x.pair);
+      cell(x.size.toLocaleString() + " bp", "num");
+      cell(spanTxt(x.F, x.R));
+      cell(x.f.name + "  " + (x.F.bs + 1) + "–" + (x.F.be + 1));
+      cell(x.r.name + "  " + (x.R.bs + 1) + "–" + (x.R.be + 1));
+      cell(notes.join(", ") || "—");
+      tr.addEventListener("click", function () { select(i); });
+      tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i); } });
+      tb.appendChild(tr);
+    });
+  }
+  function renderPrimers() {
+    var tb = $("primTable").querySelector("tbody"); tb.innerHTML = "";
+    S.primers.forEach(function (p) {
+      var tr = document.createElement("tr");
+      var best = p.sites[0], b = best ? best.b : p.seq.length;
+      var disp = best ? p.seq.slice(0, p.seq.length - b).toLowerCase() + p.seq.slice(p.seq.length - b) : p.seq;
+      var bound = p.seq.slice(p.seq.length - b);
+      var t = tm(bound);
+      function cell(txt, c) { var td = document.createElement("td"); if (c) td.className = c; td.textContent = txt; tr.appendChild(td); return td; }
+      var n = cell(""); n.innerHTML = '<span class="sw" style="background:' + color(p.idx) + '"></span>' + esc(p.name);
+      cell(disp, "mono-cell"); cell(p.seq.length, "num"); cell(gc(p.seq).toFixed(0), "num"); cell(t == null ? "—" : t.toFixed(1), "num");
+      cell(p.sites.length ? p.sites.map(function (s) { return s.strand + " " + (s.bs + 1) + "–" + (s.be + 1) + " (" + s.b + " nt, " + s.mmN + " mm)"; }).join("; ") : "no binding site");
+      tb.appendChild(tr);
+    });
+  }
+
+  // ---------- lane packing ----------
+  function pack(list, getA, getB, gap, prop) {
+    list.sort(function (x, y) { return getA(x) - getA(y); });
+    var ends = [];
+    list.forEach(function (o) { var a = getA(o), b = getB(o), k = 0; while (k < ends.length && ends[k] + gap > a) k++; ends[k] = b; o[prop] = k; });
+    return ends.length;
+  }
+
+  // ---------- linear map ----------
+  function el(name, attrs, parent, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e); return e;
+  }
+  function renderMap() {
+    var svg = $("map"); svg.innerHTML = "";
+    var L = S.T.length, VW = 1000, pl = 34, pr = 34, W = VW - pl - pr;
+    function X(c) { return pl + Math.max(0, Math.min(L, c)) / L * W; }
+    var fw = S.sites.filter(function (s) { return s.strand === "+"; }), rv = S.sites.filter(function (s) { return s.strand === "-"; });
+    function gx0(s) { return X(s.bs); } function gx1(s) { return Math.max(X(s.be + 1), X(s.bs) + 12) + 60; }
+    var nF = pack(fw, gx0, gx1, 4, "lm"), nR = pack(rv, gx0, gx1, 4, "lm");
+    var yT = 30 + nF * 20 + 30, H = yT + 56 + nR * 20 + 10;
+    svg.setAttribute("viewBox", "0 0 " + VW + " " + H); svg.style.width = "100%"; svg.style.minWidth = "640px";
+    el("rect", { x: pl, y: yT, width: W, height: 10, rx: 3, style: "fill:var(--surface-2);stroke:var(--rule)" }, svg);
+    var steps = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000, 50000], step = steps[steps.length - 1];
+    for (var i = 0; i < steps.length; i++) if (L / steps[i] <= 12) { step = steps[i]; break; }
+    for (var p = 0; p <= L; p += step) {
+      var x = X(p);
+      el("line", { x1: x, x2: x, y1: yT + 10, y2: yT + 15, style: "stroke:var(--muted)" }, svg);
+      el("text", { x: x, y: yT + 28, "text-anchor": "middle", "font-size": 10, style: "fill:var(--muted)" }, svg, p === 0 ? "1" : p);
+    }
+    var sel = S.products[S.sel];
+    if (sel) {
+      var x0 = X(sel.F.bs), x1 = Math.max(X(sel.R.be + 1), x0 + 4);
+      var pb = el("rect", { x: x0, y: yT - 18, width: x1 - x0, height: 12, rx: 3, style: "fill:var(--accent);opacity:.35;stroke:var(--accent)" }, svg);
+      el("title", {}, pb, sel.pair + ": " + sel.size + " bp");
+      el("text", { x: (x0 + x1) / 2, y: yT - 8, "text-anchor": "middle", "font-size": 10, "font-weight": 700, style: "fill:var(--ink)" }, svg, sel.size + " bp");
+    }
+    function arrow(s, y, fwd) {
+      var a = X(s.bs), b = Math.max(X(s.be + 1), a + 10), c = color(s.p.idx);
+      var pts = fwd ? [[a, y], [b - 6, y], [b, y + 6], [b - 6, y + 12], [a, y + 12]] : [[b, y], [a + 6, y], [a, y + 6], [a + 6, y + 12], [b, y + 12]];
+      var poly = el("polygon", { points: pts.map(function (q) { return q.join(","); }).join(" "), style: "fill:" + c + (sel && sel.f !== s.p && sel.r !== s.p ? ";opacity:.5" : "") }, svg);
+      el("title", {}, poly, s.p.name + " (" + s.strand + " strand, " + (s.bs + 1) + "–" + (s.be + 1) + ", " + s.b + " nt" + (s.mmN ? ", " + s.mmN + " mismatch" : "") + (s.tail ? ", " + s.tail + " nt tail" : "") + ")");
+      var late = a > VW - pr - 130;
+      el("text", { x: late ? b : a, y: fwd ? y - 3 : y + 23, "text-anchor": late ? "end" : "start", "font-size": 10, style: "fill:var(--ink)" }, svg, s.p.name);
+    }
+    fw.forEach(function (s) { arrow(s, yT - 24 - 12 - s.lm * 20, true); });
+    rv.forEach(function (s) { arrow(s, yT + 40 + s.lm * 20, false); });
+  }
+
+  // ---------- virtual gel ----------
+  function renderGel() {
+    var svg = $("gel"); svg.innerHTML = "";
+    var lanes = []; S.products.forEach(function (x, i) {
+      var l = lanes.filter(function (q) { return q.name === x.pair; })[0];
+      if (!l) { l = { name: x.pair, bands: [] }; lanes.push(l); }
+      l.bands.push({ size: x.size, i: i });
+    });
+    lanes = lanes.slice(0, 7);
+    var VW = 80 + 34 * (lanes.length + 1), VH = 300, top = 22, h = 230;
+    svg.setAttribute("viewBox", "0 0 " + VW + " " + VH); svg.style.width = "100%"; svg.style.maxWidth = (VW * 1.2) + "px";
+    el("rect", { x: 0, y: 0, width: VW, height: VH, rx: 10, style: "fill:#0a0f17" }, svg);
+    function Y(sz) { var v = Math.log10(Math.max(100, Math.min(10000, sz))); return top + (1 - (v - 2) / 2) * h; }
+    var ladder = [100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000];
+    var lx = 50;
+    ladder.forEach(function (s) {
+      el("rect", { x: lx, y: Y(s) - 1.5, width: 26, height: 3, rx: 1.5, fill: "#9fb4cf", opacity: s === 1000 || s === 3000 ? 0.95 : 0.6 }, svg);
+      el("text", { x: lx - 4, y: Y(s) + 3, "text-anchor": "end", "font-size": 8, fill: "#7f93ad" }, svg, s >= 1000 ? (s / 1000) + "k" : s);
+    });
+    el("text", { x: lx + 13, y: VH - 14, "text-anchor": "middle", "font-size": 8, fill: "#7f93ad" }, svg, "Ladder");
+    lanes.forEach(function (l, k) {
+      var x = 50 + 34 * (k + 1);
+      el("rect", { x: x, y: top - 6, width: 26, height: 3, rx: 1, fill: "#25324a" }, svg);
+      l.bands.forEach(function (b) {
+        var hot = b.i === S.sel;
+        var r = el("rect", { x: x, y: Y(b.size) - 2, width: 26, height: 4, rx: 2, fill: "#7ff0c6", opacity: hot ? 1 : 0.7,
+          style: "filter:drop-shadow(0 0 " + (hot ? 5 : 2.5) + "px #7ff0c6);cursor:pointer" }, svg);
+        el("title", {}, r, l.name + ": " + b.size + " bp");
+        r.addEventListener("click", function () { select(b.i); });
+      });
+      var t = el("text", { x: x + 13, y: VH - 14, "text-anchor": "middle", "font-size": 8, fill: "#9fb4cf" }, svg, l.name.length > 7 ? l.name.slice(0, 6) + "…" : l.name);
+      el("title", {}, t, l.name);
+    });
+    if (!lanes.length) el("text", { x: VW / 2, y: VH / 2, "text-anchor": "middle", "font-size": 10, fill: "#7f93ad" }, svg, "No products");
+  }
+
+  // ---------- sequence view ----------
+  function renderSeq() {
+    var T = S.T, L = T.length, W = 60, box = $("seq"); box.innerHTML = "";
+    var lg = $("legend"); lg.innerHTML = "";
+    S.primers.forEach(function (p) { var d = document.createElement("span"); d.innerHTML = '<span class="sw" style="background:' + color(p.idx) + '"></span>' + esc(p.name); lg.appendChild(d); });
+    if (!S.sites.length) { box.innerHTML = '<p class="small">No primer binds the template, so there is nothing to draw.</p>'; }
+    var leftPad = 0, rightPad = 0;
+    S.sites.forEach(function (s) { leftPad = Math.max(leftPad, -s.col0); rightPad = Math.max(rightPad, s.colN - (L - 1)); });
+    var fw = S.sites.filter(function (s) { return s.strand === "+"; }), rv = S.sites.filter(function (s) { return s.strand === "-"; });
+    pack(fw, function (s) { return s.col0; }, function (s) { return s.colN; }, 1, "ls");
+    pack(rv, function (s) { return s.col0; }, function (s) { return s.colN; }, 1, "ls");
+    var total = leftPad + L + rightPad, rows = Math.ceil(total / W), sel = S.products[S.sel];
+    var shade = sel ? [sel.F.col0 + leftPad, sel.R.colN + leftPad] : null;
+
+    function segHtml(s, v0, v1, a, cls) {   // v0..v1 virtual cols, inclusive, already clipped to row
+      var base = s.col0 + leftPad, txt = "";
+      var mmSet = {}; s.mmCols.forEach(function (c) { mmSet[c + leftPad] = 1; });
+      for (var v = v0; v <= v1; v++) { var ch = s.chars[v - base]; txt += mmSet[v] ? '<b class="mm">' + ch + "</b>" : ch; }
+      var faded = sel && sel.f !== s.p && sel.r !== s.p ? " faded" : "";
+      var tip = s.p.name + " · " + s.strand + " · " + (s.bs + 1) + "–" + (s.be + 1) + " · " + s.b + " nt bound" + (s.tail ? " + " + s.tail + " nt tail" : "") + (s.mmN ? " · " + s.mmN + " mismatch" : "");
+      return '<span class="seg ' + cls + faded + '" style="left:' + (v0 - a) + "ch;--pc:" + color(s.p.idx) + '" title="' + esc(tip) + '">' + txt + "</span>";
+    }
+    function laneHtml(sites, lane, a, b) {
+      var h = "";
+      sites.forEach(function (s) {
+        if (s.ls !== lane) return;
+        var base = s.col0 + leftPad, vb0 = s.bs + leftPad, vb1 = s.be + leftPad, vN = s.colN + leftPad;
+        function part(f, t, cls) { var x0 = Math.max(f, a), x1 = Math.min(t, b); if (x0 <= x1) h += segHtml(s, x0, x1, a, cls); }
+        var tipB = s.strand === "+" ? "tipR" : "tipL";
+        // bound portion; tip only where the 3' end is
+        var bx0 = Math.max(vb0, a), bx1 = Math.min(vb1, b);
+        if (bx0 <= bx1) {
+          var tip = (s.strand === "+" && vb1 <= b && vb1 >= a) || (s.strand === "-" && vb0 >= a && vb0 <= b) ? " " + tipB : "";
+          h += segHtml(s, bx0, bx1, a, "bound" + tip);
+        }
+        if (s.strand === "+") part(base, vb0 - 1, "tail"); else part(vb1 + 1, vN, "tail");
+      });
+      return h;
+    }
+    for (var r = 0; r < rows; r++) {
+      var a = r * W, b = Math.min(a + W, total) - 1, w = b - a + 1;
+      var top = "", bot = "", ruler = new Array(w + 1).join(" ").split("");
+      for (var v = a; v <= b; v++) {
+        var tp = v - leftPad;
+        if (tp >= 0 && tp < L) { top += T[tp]; bot += comp(T[tp]); var p1 = tp + 1; if (p1 % 10 === 0) { var lab = String(p1), end = v - a, st = end - lab.length + 1; if (st >= 0) for (var q = 0; q < lab.length; q++) ruler[st + q] = lab[q]; } }
+        else { top += " "; bot += " "; }
+      }
+      var maxF = -1, maxR = -1;
+      fw.forEach(function (s) { if (s.colN + leftPad >= a && s.col0 + leftPad <= b) maxF = Math.max(maxF, s.ls); });
+      rv.forEach(function (s) { if (s.colN + leftPad >= a && s.col0 + leftPad <= b) maxR = Math.max(maxR, s.ls); });
+      var html = '<div class="ruler ln">' + ruler.join("") + "</div>";
+      for (var k = maxF; k >= 0; k--) html += '<div class="lane">' + laneHtml(fw, k, a, b) + "</div>";
+      html += '<div class="strands">';
+      if (shade) { var s0 = Math.max(shade[0], a), s1 = Math.min(shade[1], b); if (s0 <= s1) html += '<div class="shade" style="left:' + (s0 - a) + "ch;width:" + (s1 - s0 + 1) + 'ch"></div>'; }
+      html += '<div class="ln s-top">' + top + '</div><div class="ln s-bot">' + bot + "</div></div>";
+      for (var k2 = 0; k2 <= maxR; k2++) html += '<div class="lane">' + laneHtml(rv, k2, a, b) + "</div>";
+      var tp0 = a - leftPad + 1, labTxt = tp0 >= 1 && tp0 <= L ? tp0 : "";
+      var row = document.createElement("div"); row.className = "srow";
+      row.innerHTML = '<div class="lab" style="padding-top:' + ((2 + maxF) * 1.5) + 'em">' + labTxt + '</div><div class="cont">' + html + "</div>";
+      box.appendChild(row);
+    }
+  }
+
+  // ---------- selected product ----------
+  function fastaOf(x) {
+    return ">" + x.pair + " | " + x.size + " bp | " + S.name + " " + spanTxt(x.F, x.R) + "\n" + wrap(x.seq, 70) + "\n";
+  }
+  function renderProduct() {
+    var x = S.products[S.sel];
+    $("pseq").value = x ? fastaOf(x) : "";
+    $("pinfo").textContent = x ? x.pair + ": " + x.size + " bp. Includes the full forward and reverse primer sequences, tails included." : "No product selected.";
+    $("copy").disabled = $("dl").disabled = !x; $("dlall").disabled = !S.products.length;
+  }
+  function renderAll() { renderMap(); renderGel(); renderSeq(); renderProduct(); }
+  function select(i) { S.sel = i; renderProducts(); renderAll(); }
+
+  function download(name, text) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  }
+  $("copy").addEventListener("click", function () {
+    var t = $("pseq").value; if (!t) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(t); else { $("pseq").select(); document.execCommand("copy"); }
+    $("copy").textContent = "Copied"; setTimeout(function () { $("copy").textContent = "Copy FASTA"; }, 1500);
+  });
+  $("dl").addEventListener("click", function () { var x = S.products[S.sel]; if (x) download(x.pair.replace(/[^\w.-]+/g, "_") + "_" + x.size + "bp.fasta", fastaOf(x)); });
+  $("dlall").addEventListener("click", function () { download("PCR_products.fasta", S.products.map(fastaOf).join("")); });
+
+  // ---------- inputs ----------
+  $("go").addEventListener("click", analyze);
+  [$("tpl"), $("pr")].forEach(function (t) { t.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyze(); }); });
+  $("file").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { $("tpl").value = String(r.result); }; r.readAsText(f);
+  });
+  $("example").addEventListener("click", function () {
+    var seed = 12345, T = "ATG";
+    function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+    while (T.length < 717) T += "ACGT"[Math.floor(rnd() * 4)];
+    T += "TAA";
+    var L = T.length;
+    function sub(a, b) { return T.slice(a, b); }
+    function mut(s, i) { var c = "ACGT".replace(s[i], "")[1]; return s.slice(0, i) + c + s.slice(i + 1); }
+    $("tpl").value = ">Example_template (synthetic sequence, " + L + " bp)\n" + wrap(T, 70) + "\n";
+    $("pr").value = [
+      "# name  forward  reverse",
+      "cloning_pair  GGATCC" + sub(0, 22) + "  CTCGAG" + rc(sub(L - 22, L)),
+      "qPCR_pair  " + sub(200, 221) + "  " + rc(sub(380, 401)),
+      "mismatch_pair  " + mut(sub(300, 321), 6) + "  " + rc(sub(560, 581))
+    ].join("\n");
+    analyze();
+  });
+})();
+</script>
+</body>
+</html>
