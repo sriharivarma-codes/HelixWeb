@@ -11,6 +11,12 @@ window.TOOLS = [
     description: "Paste gene symbols, fetch the MANE Select coding sequences from NCBI, pick the ones you want and download them as FASTA in a .zip.",
     dye: "dapi"
   },
+    {
+    folder: "primer-visualizer",
+    name: "Primer visualizer",
+    description: "Paste a template and primer pairs to see where each primer binds, the predicted PCR products, a virtual gel and an aligned sequence view.",
+    dye: "cy5"
+  },
   {
     folder: "word-counter",
     name: "Word counter",
@@ -22,11 +28,5 @@ window.TOOLS = [
     name: "Base64 encoder / decoder",
     description: "Convert text to Base64 and back, with full Unicode support.",
     dye: "tritc"
-  },
-  {
-    folder: "primer-visualizer",
-    name: "Primer visualizer",
-    description: "Paste a template and primer pairs to see where each primer binds, the predicted PCR products, a virtual gel and an aligned sequence view.",
-    dye: "cy5"
   }
 ];
